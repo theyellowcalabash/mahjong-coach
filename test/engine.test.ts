@@ -57,3 +57,14 @@ test('a finished hand is laid out in its groups', () => {
   assert.equal(g('147m258p369sESWNC')[0], 'unconnected');
   assert.deepEqual(g('258m369p147sCC', 1), ['knitted', '3,3,3,2']);
 });
+
+test('scores agree with an independent calculator on saved hands', async () => {
+  // Totals come from PyMahjongGB; see scripts/crosscheck
+  const { readFileSync } = await import('node:fs');
+  const hands = JSON.parse(readFileSync(new URL('./data/scored-hands.json', import.meta.url), 'utf8'));
+  assert.ok(hands.length >= 400);
+  for (const d of hands) {
+    const r = score({ hand: toCounts(d.tiles), melds: d.melds, winTile: d.win, selfDraw: d.self, seatWind: d.seatWind, roundWind: d.roundWind, lastOfKind: d.lastOfKind, kong: d.kong, lastTile: d.lastTile });
+    assert.equal(r?.total, d.total, JSON.stringify(d));
+  }
+});

@@ -173,7 +173,7 @@ export function Options({ a, chosen }: { a: Analysis; chosen?: Choice }) {
     <div class="scroll"><table class="opts">
       <thead><tr><th><X t={L('Choice', '选择')} /></th><th><X t={a.unit === 'win' ? L('Win chance', '和牌率') : L('Chips', '筹码')} /></th><th><X t={L('Distance', '还差')} /></th><th><X t={L('Helpful', '进张')} /></th>{risky && <th><X t={L('Risk', '点炮率')} /></th>}</tr></thead>
       <tbody>{rows.map((o, i) => (
-        <tr key={i} class={cx(o === a.best && 'first', o === mine && 'mine')}>
+        <tr key={i} class={cx(o === a.best && 'first', o === mine && 'yours')}>
           <td><X t={nameChoice(o)} /></td><td>{worth(o.value, a.unit)}</td><td><X t={o.needs > 1 ? { en: String(o.needs), zh: String(o.needs) } : toGo(o)} /></td><td>{o.usefulCount || '–'}</td>{risky && <td>{o.choice.t === 'discard' ? pct(o.risk) : '–'}</td>}
         </tr>
       ))}</tbody>

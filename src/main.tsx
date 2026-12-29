@@ -35,6 +35,7 @@ function Options() {
       <p><X t={synced() ? L('Saved in this browser and privately in your Claude account for this page.', '已保存在本浏览器，并私密保存在你的 Claude 账户（仅限本页面）。') : L('Saved in this browser only. Clearing site data erases it.', '仅保存在本浏览器，清除网站数据会一并删除。')} /></p>
       {sure ? <div class="confirm"><p><X t={L('Erase all drill results, sessions and the current game? This cannot be undone.', '清除全部练习成绩、对局记录和当前牌局？此操作无法撤销。')} /></p><div class="acts"><button type="button" class="btn red" id="erase" onClick={() => { reset(); setSure(false); }}><X still t={L('Erase everything', '全部清除')} /></button><button type="button" class="btn" onClick={() => setSure(false)}><X still t={L('Keep it', '保留')} /></button></div></div>
         : <button type="button" class="btn" id="reset" onClick={() => setSure(true)}><X still t={L('Start over', '重新开始')} /></button>}
+      <span class="host inline"><claude-people /><claude-comment /><claude-share /></span>
       <p class="soft credit"><X t={L('Suit, wind, 中 and 發 tile faces: FluffyStuff, public domain.', '序数牌、风牌、中、發的图案：FluffyStuff，公有领域。')} /></p>
     </div></section>
   );

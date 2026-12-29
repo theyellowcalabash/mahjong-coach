@@ -10,7 +10,7 @@ import { MISTAKES, report } from '../ai/review.ts';
 import type { T } from '../content/i18n.ts';
 import { L, tk } from '../content/i18n.ts';
 import { LESSONS } from '../content/course.ts';
-import { MeldView, TileView, X, cx, useText } from './bits.tsx';
+import { MeldView, Seg, TileView, X, cx, useText } from './bits.tsx';
 import { Options, SEATS, doing } from './table.tsx';
 import type { Session } from './store.ts';
 import { addSession, useSave } from './store.ts';
@@ -153,7 +153,7 @@ function Costly({ d, multi }: { d: Decision; multi: boolean }) {
         <div class="no"><small><X t={L('You', '你')} /></small><strong><X t={doing(d.chosen, d.offer)} /></strong><span>{worth(d.chosen.value, d.unit)}</span></div>
         <div class="yes"><small><X t={L('Better', '更好')} /></small><strong><X t={doing(d.best, d.offer)} /></strong><span>{worth(d.best.value, d.unit)}</span></div>
       </div>
-      <p><X t={why(d.analysis, d.tiles)} /></p>
+      <p><X t={why(d.analysis, d.tiles, d.chosen)} /></p>
       <button type="button" class="quiet" aria-expanded={open} onClick={() => setOpen(!open)}><X still t={open ? L('Hide all options', '收起') : L('Compare all options', '比较所有选择')} /></button>
       {open && <Options a={d.analysis} chosen={d.chosen.choice} />}
       <span class="sr">{tx(MISTAKES[d.mistake!].name)}</span>
@@ -163,20 +163,24 @@ function Costly({ d, multi }: { d: Decision; multi: boolean }) {
 
 /** Share of good choices, session by session. */
 export function Trend({ sessions }: { sessions: Session[] }) {
-  const list = sessions.filter((s) => s.accuracy >= 0).slice(-12), tx = useText();
+  // The two sets of rules are scored on different scales, so they are never mixed
+  const rated = sessions.filter((s) => s.accuracy >= 0), [unit, setUnit] = useState(rated.at(-1)?.unit ?? 'win'), tx = useText();
+  const list = rated.filter((s) => s.unit === unit).slice(-12), both = new Set(rated.map((s) => s.unit)).size > 1;
   const [at, setAt] = useState<number | null>(null);
-  if (list.length < 2) return null;
+  const pick = both && <Seg id="trend-rules" label={tx(L('Rules', '规则'))} value={unit} onChange={(u) => { setUnit(u); setAt(null); }} options={[{ v: 'win', t: <X still t={L('Any winning hand', '成牌即和')} /> }, { v: 'chips', t: <X still t={L('Official, 8 {fan}', '国标 8 {fan}起和')} /> }]} />;
+  if (list.length < 2) return pick ? <div class="trend">{pick}<p class="soft"><X t={L('The chart starts with the second session under these rules.', '该规则下完成第二场后开始显示图表。')} /></p></div> : null;
   const mid = Math.floor(list.length / 2), avg = (x: Session[]) => x.reduce((a, s) => a + s.accuracy, 0) / x.length, diff = Math.round((avg(list.slice(mid)) - avg(list.slice(0, mid))) * 100);
   const shown = at ?? list.length - 1;
   return (
     <figure class="trend">
+      {pick}
       <figcaption><X t={L('Good choices in each session', '每场的好选择比例')} />{list.length >= 4 && <span class="soft"> <X t={{ en: diff === 0 ? 'No change between the first and second half.' : `${diff > 0 ? 'Up' : 'Down'} ${Math.abs(diff)} points between the first and second half.`, zh: diff === 0 ? '前后两半持平。' : `后半比前半${diff > 0 ? '提高' : '下降'} ${Math.abs(diff)} 个百分点。` }} /></span>}</figcaption>
       <div class="cols" onPointerLeave={() => setAt(null)}>{list.map((s, i) => (
         <button key={s.id} type="button" class={cx(i === shown && 'on')} aria-label={tx({ en: `Session ${i + 1}: ${Math.round(s.accuracy * 100)}% good, ${s.decisions} choices`, zh: `第 ${i + 1} 场：好选择 ${Math.round(s.accuracy * 100)}%，共 ${s.decisions} 次` })} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onBlur={() => setAt(null)}>
           <b>{i === shown ? `${Math.round(s.accuracy * 100)}%` : ''}</b><i style={{ height: `${s.accuracy * 100}%` }} />
         </button>
       ))}</div>
-      <p class="soft"><X t={{ en: `Session ${sessions.indexOf(list[shown]) + 1}: ${list[shown].decisions} choices over ${list[shown].hands.length || '–'} hands, won ${list[shown].wins}.`, zh: `第 ${sessions.indexOf(list[shown]) + 1} 场：${list[shown].decisions} 次选择，和 ${list[shown].wins} 盘。` }} /></p>
+      <p class="soft"><X t={{ en: `Session ${sessions.indexOf(list[shown]) + 1}: ${list[shown].decisions} choices, ${list[shown].wins} ${list[shown].wins === 1 ? 'win' : 'wins'}.`, zh: `第 ${sessions.indexOf(list[shown]) + 1} 场：${list[shown].decisions} 次选择，和 ${list[shown].wins} 盘。` }} /></p>
     </figure>
   );
 }

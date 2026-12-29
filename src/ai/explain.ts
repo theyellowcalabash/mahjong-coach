@@ -79,14 +79,14 @@ function toGo(o: Rated): T {
 }
 export { toGo };
 
-/** Why the best choice is best, compared with the runner-up. */
-export function why(a: Analysis, hand: Counts): T {
-  const b = a.best, c = b.choice, next = a.options[1];
+/** Why the best choice is best, compared with what the learner did or else with the runner-up. */
+export function why(a: Analysis, hand: Counts, chosen?: Rated): T {
+  const b = a.best, c = b.choice, next = chosen ?? a.options[1];
   if (c.t === 'win') return L('The hand is complete. Take the win.', '牌已经成了，直接{hu}。');
   const goal: T | undefined = a.unit === 'chips' && b.plan ? { en: `Aim for {${b.plan.id}}, ${b.plan.needs === 1 ? 'one tile away' : `${b.plan.needs} tiles away`}.`, zh: `目标是{${b.plan.id}}，还差 ${b.plan.needs} 张。` } : undefined;
   const list = b.useful.length > 9 ? { en: `${b.useful.length} kinds of tile help, ${b.usefulCount} copies in all.`, zh: `有 ${b.useful.length} 种进张，共 ${b.usefulCount} 张。` } : { en: `${b.needs === 1 ? 'You win on' : 'These help'}: ${tks(b.useful)}, ${b.usefulCount} left.`, zh: `${b.needs === 1 ? '可和' : '进张'}：${tks(b.useful)}，剩 ${b.usefulCount} 张。` };
   if (c.t === 'pass') {
-    const alt = a.options.find((o) => o.choice.t !== 'pass')!;
+    const alt = chosen ?? a.options.find((o) => o.choice.t !== 'pass')!;
     const reason = alt.needs < b.needs
       ? a.unit === 'chips' ? L('Taking it is quicker, but the exposed set leaves fewer ways to reach 8 {fan}.', '动手虽然更快，但{fulu}之后更难凑够 8 {fan}。') : L('Taking it finishes a set, but what is left afterwards is weaker than waiting.', '动手能成一副，但剩下的牌反而不如等待。')
       : L('Taking it would not bring you closer.', '动手并不会更接近和牌。');
@@ -102,7 +102,8 @@ export function why(a: Analysis, hand: Counts): T {
   let cmp: T | undefined;
   if (next && next.choice.t === 'discard') {
     const nt = next.choice.tile;
-    if (next.needs > b.needs) cmp = { en: `Throwing ${tk(nt)} instead would set you back a tile.`, zh: `如果打${tk(nt)}，就会退一步。` };
+    if (goal && next.plan && b.plan && next.plan.id !== b.plan.id && next.plan.needs >= b.plan.needs) cmp = { en: `After ${tk(nt)} the best goal left is {${next.plan.id}}, ${next.plan.needs === 1 ? 'one tile' : `${next.plan.needs} tiles`} away.`, zh: `打${tk(nt)}之后，最好的目标只剩{${next.plan.id}}，还差 ${next.plan.needs} 张。` };
+    else if (next.needs > b.needs) cmp = { en: `Throwing ${tk(nt)} instead would set you back a tile.`, zh: `如果打${tk(nt)}，就会退一步。` };
     else if (next.needs === b.needs && next.usefulCount < b.usefulCount) cmp = { en: `Throwing ${tk(nt)} would leave only ${next.usefulCount}.`, zh: `如果打${tk(nt)}，只剩 ${next.usefulCount} 张进张。` };
     else if (next.risk > b.risk + 0.02) cmp = { en: `${tk(nt)} is just as useful to throw but more likely to be won on (${pct(next.risk)} against ${pct(b.risk)}).`, zh: `打${tk(nt)}效果相近，但更容易点炮（${pct(next.risk)}对${pct(b.risk)}）。` };
     else if (next.usefulCount > b.usefulCount) cmp = { en: `${tk(nt)} leaves more tiles now (${next.usefulCount}), but this keeps better shapes for later.`, zh: `打${tk(nt)}眼前进张更多（${next.usefulCount} 张），但这样打后续牌形更好。` };
