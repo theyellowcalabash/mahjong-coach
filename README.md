@@ -8,11 +8,12 @@ A web app that teaches Chinese mahjong under the national standard rules (国标
 - **Play**: one hand at a time. **Hint** gives a nudge without the answer; **Best move** names the play, says why, and compares the alternatives. Practice deals put a special hand within reach.
 - **Practice**: sessions of 1 to 16 hands without help. The report gives the share of good choices, what each kind of mistake cost, results by stage of the hand, your costliest choices replayed with the better play, and how the coach did on the same deals. It opens after the five main levels, or straight away if you say you know the rules.
 - **Reference**: every scoring pattern, term and tile.
+- **Tile themes**: Classic, Brush, Book print, Poster, Felt pen and Bold, each with characters from a different font and dots, bamboo and flowers to match. Choose one under **Options**.
 - **Language**: 中文, English with pinyin terms, or English with English terms. Switch at any time; tap a term to see all three.
 
 ## Put it on the web
 
-In the repository, open **Settings → Pages**, choose **Deploy from a branch**, then branch `main` and folder `/docs`. Pages for a private repository needs a paid or education GitHub plan; otherwise the repository has to be public.
+In the repository, open **Settings → Pages**, choose **Deploy from a branch**, then branch `main` and folder `/docs`. The site address is then `https://<owner>.github.io/<repository>/`. On a free GitHub plan the repository has to be public.
 
 You can also download `docs/index.html` and open it directly.
 
@@ -33,7 +34,8 @@ npm run build       # writes docs/index.html and dist/artifact.html
 | `src/ai` | Bots, the coach, explanations and the session review |
 | `src/content` | Lessons, question pools, glossary and pattern names in each language |
 | `src/ui` | Screens and styles (Preact) |
-| `scripts` | Build, simulations used to tune the bots, and the scoring cross-check |
+| `assets` | Tile drawings and character outlines |
+| `scripts` | Build, tile outlines, simulations used to tune the bots, and the scoring cross-check |
 
 ## Rules and accuracy
 
@@ -45,4 +47,15 @@ The coach is a strong estimate, not a proven optimum. It counts the tiles it can
 
 ## Credits
 
-Suit, wind, 中 and 發 tile faces come from [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) (public domain). 白 and the flowers were drawn for this project.
+The classic suit, wind, 中 and 發 faces come from [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) (public domain). All other tile drawings were made for this project.
+
+The characters in the other themes are outlines taken from these fonts, all under the [SIL Open Font License 1.1](https://openfontlicense.org), by way of [google/fonts](https://github.com/google/fonts). `scripts/glyphs.py` makes `assets/glyphs.json` from them; the licence text is in [`assets/OFL.txt`](assets/OFL.txt).
+
+| Theme | Font | Copyright |
+| --- | --- | --- |
+| Classic (flowers) | LXGW WenKai TC | 2024 The LXGW WenKai Project Authors |
+| Brush (simplified characters) | Ma Shan Zheng | 2018 The Ma Shan Zheng Project Authors |
+| Book print | Noto Serif TC | 2012 Google Inc. |
+| Poster | ZCOOL QingKe HuangYou | 2018 The ZCOOL QingKe HuangYou Project Authors |
+| Felt pen | Hachi Maru Pop | 2020 The Hachi Maru Pop Project Authors |
+| Bold | Noto Sans TC | 2014-2021 Adobe |

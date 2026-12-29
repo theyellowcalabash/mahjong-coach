@@ -6,6 +6,8 @@ import type { Mistake } from '../ai/review.ts';
 import type { Lang } from '../content/i18n.ts';
 import { CORE_LEVELS, LEVELS } from '../content/course.ts';
 import type { Level } from '../content/course.ts';
+import type { Skin } from './tileart.ts';
+import { skinOf } from './tileart.ts';
 
 export interface Attempt { best: number; tries: number; last: number; }
 export interface Session {
@@ -31,6 +33,7 @@ export interface Save {
   at: number;
   lang: Lang;
   numbers: boolean;
+  skin: Skin;
   bot: BotLevel;
   fast: boolean;
   drills: Record<string, Attempt>;
@@ -42,8 +45,8 @@ export interface Save {
 }
 const KEY = 'mahjong-coach';
 const guess = (): Lang => (typeof navigator !== 'undefined' && /^zh/i.test(navigator.language) ? 'zh' : 'en');
-const fresh = (epoch = 0): Save => ({ epoch, at: 0, lang: guess(), numbers: true, bot: 'gentle', fast: false, drills: {}, seen: {}, played: [], unlocked: false, sessions: [], match: null });
-const valid = (x: unknown): Partial<Save> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Partial<Save>) : {});
+const fresh = (epoch = 0): Save => ({ epoch, at: 0, lang: guess(), numbers: true, skin: 'classic', bot: 'gentle', fast: false, drills: {}, seen: {}, played: [], unlocked: false, sessions: [], match: null });
+const valid = (x: unknown): Partial<Save> => (x && typeof x === 'object' && !Array.isArray(x) ? { ...x, skin: skinOf((x as Save).skin) } : {});
 function load(): Save {
   let raw: unknown = null;
   try { raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* storage blocked or damaged */ }
@@ -64,7 +67,7 @@ function put(next: Save) {
   for (const f of [...subs]) f();
 }
 export function update(patch: Partial<Save>) { put({ ...save, ...patch, at: Date.now() }); push(); }
-export const reset = () => update({ ...fresh(save.epoch + 1), lang: save.lang, numbers: save.numbers });
+export const reset = () => update({ ...fresh(save.epoch + 1), lang: save.lang, numbers: save.numbers, skin: save.skin });
 
 /* ---------- progress ---------- */
 

@@ -6,6 +6,8 @@ import { meldTiles, parse } from '../engine/tiles.ts';
 import type { Lang, T } from '../content/i18n.ts';
 import { pieces, plain, termOf, tileName } from '../content/i18n.ts';
 import { getSave } from './store.ts';
+import type { Skin } from './tileart.ts';
+import { useSkin } from './tileart.ts';
 
 export const LangCtx = createContext<Lang>('en');
 export const useLang = () => useContext(LangCtx);
@@ -24,11 +26,11 @@ export function X({ t, still }: { t: T; still?: boolean }) {
 export const useText = () => { const lang = useLang(); return (t: T) => plain(t, lang); };
 
 const CORNER = 'ESWNCFP';
-export function TileView({ t, mini, cls, style, label }: { t: Tile; mini?: boolean; cls?: string; style?: JSX.CSSProperties; label?: boolean }) {
+export function TileView({ t, mini, cls, style, label, skin }: { t: Tile; mini?: boolean; cls?: string; style?: JSX.CSSProperties; label?: boolean; skin?: Skin }) {
   const lang = useLang(), corner = getSave().numbers && t < 34 ? (t < 27 ? (t % 9) + 1 : CORNER[t - 27]) : null;
   return (
     <span class={cx('tile', mini && 'mini', cls)} style={style} role="img" aria-label={label === false ? undefined : tileName(t, lang)} aria-hidden={label === false ? 'true' : undefined}>
-      <svg aria-hidden="true"><use href={`#tile-${t}`} /></svg>
+      <svg aria-hidden="true"><use href={`#${useSkin(skin ?? getSave().skin)}-${t}`} /></svg>
       {corner !== null && !mini && <b aria-hidden="true">{corner}</b>}
     </span>
   );

@@ -13,7 +13,7 @@ const css = (await build({ entryPoints: ['src/ui/style.css'], minify: true, writ
 const title = 'Mahjong coach', about = 'Learn Chinese national standard mahjong with lessons, fresh drills, bots, hints and feedback on your play.';
 const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Onest:wght@400..700&display=swap">';
 const fit = '<meta name="claude:viewport-fit-sides" content="cover">';
-const search = '<meta name="claude:search" content="An app that teaches Chinese mahjong (majiang) under the national standard rules. Lessons and drills lead from the tiles to seven pairs, thirteen orphans, nine gates and thirteen unconnected, with optional scoring. The person plays hands against three bots with hints and a best move, then runs practice sessions that report where they lost ground. Green felt table with ivory tiles, in Chinese, pinyin or English.">';
+const search = '<meta name="claude:search" content="An app that teaches Chinese mahjong (majiang) under the national standard rules. Lessons and drills lead from the tiles to seven pairs, thirteen orphans, nine gates and thirteen unconnected, with optional scoring. The person plays hands against three bots with hints and a best move, then runs practice sessions that report where they lost ground. Green felt table, six tile themes in different lettering, in Chinese, pinyin or English.">';
 const body = `<div id="app"><p style="padding:24px 16px">Loading… 正在载入…</p></div>\n<script>${js}</script>`;
 mkdirSync('docs', { recursive: true }); mkdirSync('dist', { recursive: true });
 writeFileSync('dist/artifact.html', `<title>${title}</title>\n${search}\n${fit}\n${fonts}\n<style>${css}</style>\n${body}\n`);
