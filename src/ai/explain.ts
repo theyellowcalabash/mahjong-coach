@@ -65,8 +65,10 @@ export function hint(a: Analysis, hand: Counts): T {
   return a.best.needs > 1 && SHAPE_NOTE[a.shape] ? SHAPE_NOTE[a.shape]! : role;
 }
 
-export const pct = (x: number) => (x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
+export const pct = (x: number) => (x > 0 && x < 0.001 ? '<0.1%' : `${x < 0.0995 && x > 0 ? (x * 100).toFixed(1) : Math.round(x * 100)}%`);
 export const chips = (x: number) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1);
+/** Whole chips won or lost. */
+export const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 export const worth = (x: number, unit: Analysis['unit']) => (unit === 'win' ? pct(x) : chips(x));
 
 function toGo(o: Rated): T {

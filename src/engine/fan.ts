@@ -1,6 +1,7 @@
 /**
- * Scoring for the Chinese national standard (国标麻将, 1998): all 81 patterns, plus the
+ * Scoring for the Chinese national standard (国标麻将, 1998): 80 of its 81 patterns, plus the
  * consensus value of 5 for one melded + one concealed kong (明暗杠), which the standard leaves open.
+ * The 81st pattern, flower tiles, is added after the win because it does not count towards the minimum.
  */
 import type { Counts, Meld, Tile } from './tiles.ts';
 import { KINDS, isDragon, isHonor, isTerminal, isWind, meldTiles, rankOf, suitOf } from './tiles.ts';

@@ -1,7 +1,7 @@
 /** Collects the learner's decisions and turns a practice session into numbers and advice. */
 import type { Counts, Meld, Tile } from '../engine/tiles.ts';
-import type { Game, GameConfig, Result } from '../engine/game.ts';
-import { newGame, tilesLeft } from '../engine/game.ts';
+import type { GameConfig, Result } from '../engine/game.ts';
+import { newGame } from '../engine/game.ts';
 import { needs } from '../engine/needs.ts';
 import type { T } from '../content/i18n.ts';
 import { L } from '../content/i18n.ts';
@@ -18,7 +18,10 @@ export interface Decision {
   phase: Phase;
   tiles: Counts;
   melds: Meld[];
+  drawn: Tile | null;
+  /** For claims: the tile on offer and who threw it. */
   offer?: Tile;
+  from?: number;
   unit: Analysis['unit'];
   chosen: Rated;
   best: Rated;
@@ -30,12 +33,15 @@ export interface Decision {
   analysis: Analysis;
 }
 export const phaseOf = (left: number): Phase => (left > 56 ? 'early' : left > 28 ? 'middle' : 'late');
-/** Losses this small are within the coach's own margin and count as good play. */
-const TOLERANCE = { win: 0.01, chips: 0.5 };
+/**
+ * Losses this small are within the coach's own margin and count as good play: half a chip, or one point of
+ * win chance. When the hand is nearly hopeless the allowance shrinks with it, or every choice would pass.
+ */
+export const allowance = (a: Analysis) => (a.unit === 'chips' ? 0.5 : Math.max(0.001, Math.min(0.01, a.best.value * 0.1)));
 
-export function judge(a: Analysis, choice: Choice, ctx: { hand: number; left: number; tiles: Counts; melds: Meld[]; offer?: Tile }): Decision {
+export function judge(a: Analysis, choice: Choice, ctx: Pick<Decision, 'hand' | 'left' | 'tiles' | 'melds' | 'drawn' | 'offer' | 'from'>): Decision {
   const chosen = a.options.find((o) => sameChoice(o.choice, choice)) ?? a.options[a.options.length - 1], best = a.best;
-  const loss = Math.max(0, best.value - chosen.value), good = loss <= TOLERANCE[a.unit] || chosen === best;
+  const loss = Math.max(0, best.value - chosen.value), good = loss <= allowance(a) || chosen === best;
   let mistake: Mistake | undefined;
   if (!good) {
     const b = best.choice.t, c = chosen.choice.t;
@@ -61,7 +67,7 @@ export const MISTAKES: Record<Mistake, { name: T; advice: T; lesson: string }> =
   kong: { name: L('Kong decisions', '杠牌的取舍'), advice: L('A {kong} gives you an extra draw but fixes four tiles. Declare it when those tiles are not needed for runs.', '{kong}能多摸一张，但会固定四张牌。这些牌不需要用来组顺子时再开。'), lesson: 'claims' },
 };
 
-export interface HandSummary { cfg: GameConfig; result: Result; coach: Result; readyYou: number | null; readyCoach: number | null; flowersYou: number; }
+export interface HandSummary { cfg: GameConfig; result: Result; coach: Result; readyYou: number | null; readyCoach: number | null; }
 export interface Report {
   hands: HandSummary[];
   unit: Analysis['unit'];
@@ -73,6 +79,8 @@ export interface Report {
   byMistake: { id: Mistake; count: number; loss: number }[];
   byPhase: Record<Phase, { n: number; good: number; loss: number }>;
   byKind: Record<'discard' | 'claim', { n: number; good: number }>;
+  /** Average number of helpful tiles left after a discard, yours against the best. */
+  helpful: { you: number; best: number; n: number };
   you: { wins: number; dealtIn: number; chips: number };
   coach: { wins: number; dealtIn: number; chips: number };
   /** Most expensive decisions first. */
@@ -97,7 +105,11 @@ export function report(hands: HandSummary[], ds: Decision[]): Report {
   const by = new Map<Mistake, { count: number; loss: number }>();
   for (const d of ds) if (d.mistake) { const x = by.get(d.mistake) ?? { count: 0, loss: 0 }; x.count++; x.loss += d.loss; by.set(d.mistake, x); }
   const part = (f: (d: Decision) => boolean) => { const x = ds.filter(f); return { n: x.length, good: x.filter((d) => d.good).length, loss: x.length ? x.reduce((a, d) => a + d.loss, 0) / x.length : 0 }; };
+  // Only discards that keep the same distance can be compared by tile count
+  const same = ds.filter((d) => d.chosen.choice.t === 'discard' && d.best.choice.t === 'discard' && d.chosen.needs === d.best.needs && d.best.needs > 0);
+  const mean = (f: (d: Decision) => number) => (same.length ? same.reduce((a, d) => a + f(d), 0) / same.length : 0);
   return {
+    helpful: { you: mean((d) => d.chosen.usefulCount), best: mean((d) => d.best.usefulCount), n: same.length },
     hands, unit, decisions: ds.length, good, accuracy: ds.length ? good / ds.length : 1,
     avgLoss: ds.length ? ds.reduce((a, d) => a + d.loss, 0) / ds.length : 0,
     byMistake: [...by].map(([id, x]) => ({ id, ...x })).sort((a, b) => b.loss - a.loss),
@@ -107,4 +119,3 @@ export function report(hands: HandSummary[], ds: Decision[]): Report {
     worst: ds.filter((d) => !d.good).sort((a, b) => b.loss - a.loss).slice(0, 5),
   };
 }
-export const gameLeft = (g: Game) => tilesLeft(g);
